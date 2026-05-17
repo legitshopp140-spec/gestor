@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestor de Atalhos — Legit Shop</title>
+  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Atalhos" />
+  <link rel="manifest" href="manifest.json" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --black:    #0a0a0a;
+      --black-2:  #111111;
+      --black-3:  #1a1a1a;
+      --red:      #cc0000;
+      --red-dim:  #991111;
+      --white:    #f5f5f5;
+      --muted:    #888888;
+      --border:   #2a2a2a;
+      --font:     'Inter', system-ui, sans-serif;
+    }
+
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+    html, body {
+      height: 100%;
+      background: var(--black);
+      color: var(--white);
+      font-family: var(--font);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── LOCK ─────────────────────────────── */
+    #lock {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .lock-box {
+      width: 100%;
+      max-width: 360px;
+      border: 1px solid var(--border);
+      padding: 40px 32px;
+      background: var(--black-2);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .lock-logo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .dot {
+      width: 8px; height: 8px;
+      background: var(--red);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--red);
+      flex-shrink: 0;
+    }
+
+    .lock-title {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .18em;
+    }
+
+    .lock-sub {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: .22em;
+      color: var(--red);
+      margin-bottom: 28px;
+    }
+
+    .lock-input {
+      width: 100%;
+      background: var(--black);
+      border: 1px solid var(--border);
+      color: var(--white);
+      font-family: var(--font);
+      font-size: 14px;
+      padding: 12px 16px;
+      outline: none;
+      transition: border-color .15s;
+      margin-bottom: 6px;
+    }
+
+    .lock-input:focus       { border-color: var(--red); }
+    .lock-input.err         { border-color: var(--red); }
+
+    .lock-errmsg {
+      font-size: 11px;
+      color: var(--red);
+      letter-spacing: .06em;
+      min-height: 18px;
+      margin-bottom: 14px;
+      align-self: flex-start;
+    }
+
+    .lock-btn {
+      width: 100%;
+      background: var(--red);
+      border: none;
+      color: var(--white);
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      padding: 13px;
+      cursor: pointer;
+      transition: background .15s;
+    }
+
+    .lock-btn:hover { background: var(--red-dim); }
+
+    @keyframes shake {
+      0%,100% { transform: translateX(0); }
+      20%      { transform: translateX(-8px); }
+      40%      { transform: translateX(8px); }
+      60%      { transform: translateX(-6px); }
+      80%      { transform: translateX(6px); }
+    }
+    .shake { animation: shake .45s ease; }
+
+    /* ── APP ──────────────────────────────── */
+    #app {
+      display: none;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* header */
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--black);
+      position: sticky; top: 0; z-index: 10;
+    }
+
+    .header-inner {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-text { display: flex; flex-direction: column; gap: 1px; }
+
+    .brand-name {
+      font-size: 12px; font-weight: 700;
+      letter-spacing: .16em; line-height: 1;
+    }
+
+    .brand-shop {
+      font-size: 9px; font-weight: 600;
+      letter-spacing: .22em; color: var(--red); line-height: 1;
+    }
+
+    .install-btn {
+      font-family: var(--font);
+      font-size: 11px; font-weight: 600;
+      letter-spacing: .1em; text-transform: uppercase;
+      padding: 7px 16px;
+      border: 1px solid var(--red);
+      background: transparent; color: var(--red);
+      cursor: pointer; transition: background .18s, color .18s;
+      display: none;
+    }
+    .install-btn.visible  { display: block; }
+    .install-btn:hover    { background: var(--red); color: var(--white); }
+
+    /* main */
+    main {
+      flex: 1;
+      max-width: 640px; width: 100%;
+      margin: 0 auto;
+      padding: 32px 24px;
+    }
+
+    /* tabs */
+    .tabs {
+      display: flex; position: relative;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 32px;
+    }
+
+    .tab {
+      flex: 1; background: transparent; border: none;
+      font-family: var(--font);
+      font-size: 12px; font-weight: 600;
+      letter-spacing: .14em; text-transform: uppercase;
+      color: var(--muted); padding: 12px 0;
+      cursor: pointer; transition: color .18s; position: relative; z-index: 1;
+    }
+    .tab:hover      { color: var(--white); }
+    .tab.active     { color: var(--white); }
+
+    .tab-line {
+      position: absolute; bottom: -1px;
+      height: 1px; width: 50%; background: var(--red);
+      box-shadow: 0 0 6px var(--red);
+      transition: left .22s cubic-bezier(.4,0,.2,1);
+      left: 0;
+    }
+
+    /* grid */
+    .grid { display: flex; flex-direction: column; gap: 1px; background: var(--border); border: 1px solid var(--border); }
+
+    .section { display: none; }
+    .section.active { display: flex; flex-direction: column; gap: 1px; }
+
+    a.card {
+      display: flex; align-items: center; gap: 16px;
+      padding: 20px 24px;
+      background: var(--black-2);
+      text-decoration: none; color: var(--white);
+      transition: background .15s;
+    }
+    a.card:hover { background: var(--black-3); }
+    a.card:hover .card-icon  { color: var(--red); }
+    a.card:hover .card-arrow { color: var(--red); transform: translateX(4px); }
+
+    .card-icon {
+      font-size: 18px; color: var(--muted);
+      width: 24px; text-align: center; flex-shrink: 0;
+      transition: color .15s; line-height: 1;
+    }
+    .card-name { flex: 1; font-size: 14px; font-weight: 500; letter-spacing: .02em; }
+    .card-arrow { font-size: 14px; color: var(--muted); transition: color .15s, transform .15s; }
+
+    /* footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex; align-items: center; gap: 12px;
+      font-size: 10px; font-weight: 600; letter-spacing: .16em; color: var(--muted);
+      max-width: 640px; width: 100%; margin: 0 auto;
+    }
+    .sep { display: block; width: 1px; height: 10px; background: var(--border); }
+
+    /* scrollbar */
+    ::-webkit-scrollbar       { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--black); }
+    ::-webkit-scrollbar-thumb { background: var(--border); }
+    ::-webkit-scrollbar-thumb:hover { background: var(--red-dim); }
+  </style>
+</head>
+<body>
+
+  <!-- LOCK SCREEN -->
+  <div id="lock">
+    <div class="lock-box" id="lockBox">
+      <div class="lock-logo">
+        <span class="dot"></span>
+        <span class="lock-title">GESTOR DE ATALHOS</span>
+      </div>
+      <p class="lock-sub">LEGIT SHOP</p>
+      <input class="lock-input" type="password" id="pwdInput" placeholder="Digite a senha" />
+      <p class="lock-errmsg" id="errMsg"></p>
+      <button class="lock-btn" onclick="tryUnlock()">ENTRAR →</button>
+    </div>
+  </div>
+
+  <!-- APP -->
+  <div id="app">
+    <header>
+      <div class="header-inner">
+        <div class="brand">
+          <span class="dot"></span>
+          <div class="brand-text">
+            <span class="brand-name">GESTOR DE ATALHOS</span>
+            <span class="brand-shop">LEGIT SHOP</span>
+          </div>
+        </div>
+        <button class="install-btn" id="installBtn" onclick="installApp()">Instalar App</button>
+      </div>
+    </header>
+
+    <main>
+      <nav class="tabs">
+        <button class="tab active" onclick="switchTab('atalhos', this)">Atalhos</button>
+        <button class="tab" onclick="switchTab('downloads', this)">Downloads</button>
+        <span class="tab-line" id="tabLine"></span>
+      </nav>
+
+      <div class="grid">
+        <!-- ABA ATALHOS -->
+        <div class="section active" id="sec-atalhos">
+          <a class="card" href="https://discloud.com/">
+            <span class="card-icon">☁</span>
+            <span class="card-name">Discloud</span>
+            <span class="card-arrow">→</span>
+          </a>
+          <a class="card" href="https://drive.google.com/drive/u/4/home">
+            <span class="card-icon">◈</span>
+            <span class="card-name">Google Drive</span>
+            <span class="card-arrow">→</span>
+          </a>
+          <a class="card" href="https://postimages.org/pt-br/">
+            <span class="card-icon">⬡</span>
+            <span class="card-name">Postimages</span>
+            <span class="card-arrow">→</span>
+          </a>
+          <a class="card" href="https://chatgpt.com/">
+            <span class="card-icon">◎</span>
+            <span class="card-name">ChatGPT</span>
+            <span class="card-arrow">→</span>
+          </a>
+        </div>
+
+        <!-- ABA DOWNLOADS -->
+        <div class="section" id="sec-downloads">
+          <a class="card" href="https://code.visualstudio.com/">
+            <span class="card-icon">◧</span>
+            <span class="card-name">VS Code</span>
+            <span class="card-arrow">→</span>
+          </a>
+          <a class="card" href="https://nodejs.org/pt-br">
+            <span class="card-icon">⬡</span>
+            <span class="card-name">Node.js</span>
+            <span class="card-arrow">→</span>
+          </a>
+          <a class="card" href="https://www.win-rar.com/predownload.html?&L=9">
+            <span class="card-icon">◫</span>
+            <span class="card-name">WinRAR</span>
+            <span class="card-arrow">→</span>
+          </a>
+        </div>
+      </div>
+    </main>
+
+    <footer>
+      <span>GESTOR DE ATALHOS LEGIT SHOP</span>
+      <span class="sep"></span>
+      <span id="itemCount">4 ITENS</span>
+    </footer>
+  </div>
+
+  <script>
+    const PASSWORD = 'legitshop1212';
+    let deferredPrompt = null;
+
+    // ── LOCK ──────────────────────────────────────────────
+    if (sessionStorage.getItem('auth') === '1') unlock();
+
+    document.getElementById('pwdInput').addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') tryUnlock();
+    });
+
+    function tryUnlock() {
+      const val = document.getElementById('pwdInput').value;
+      if (val === PASSWORD) {
+        sessionStorage.setItem('auth', '1');
+        unlock();
+      } else {
+        const box = document.getElementById('lockBox');
+        const input = document.getElementById('pwdInput');
+        const msg = document.getElementById('errMsg');
+        input.value = '';
+        input.classList.add('err');
+        msg.textContent = 'Senha incorreta';
+        box.classList.remove('shake');
+        void box.offsetWidth;
+        box.classList.add('shake');
+        box.addEventListener('animationend', () => box.classList.remove('shake'), { once: true });
+      }
+    }
+
+    function unlock() {
+      document.getElementById('lock').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+    }
+
+    // ── TABS ──────────────────────────────────────────────
+    const counts = { atalhos: 4, downloads: 3 };
+
+    function switchTab(name, btn) {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('sec-' + name).classList.add('active');
+      document.getElementById('tabLine').style.left = name === 'atalhos' ? '0%' : '50%';
+      document.getElementById('itemCount').textContent = counts[name] + ' ITENS';
+    }
+
+    // ── PWA ───────────────────────────────────────────────
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      deferredPrompt = e;
+      document.getElementById('installBtn').classList.add('visible');
+    });
+
+    window.addEventListener('appinstalled', function() {
+      document.getElementById('installBtn').classList.remove('visible');
+    });
+
+    function installApp() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(r) {
+        if (r.outcome === 'accepted') {
+          document.getElementById('installBtn').classList.remove('visible');
+        }
+        deferredPrompt = null;
+      });
+    }
+
+    // ── SERVICE WORKER ────────────────────────────────────
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+  </script>
+</body>
+</html>

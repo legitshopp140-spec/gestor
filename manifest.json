@@ -1,0 +1,10 @@
+{
+  "name": "Gestor de Atalhos",
+  "short_name": "Atalhos",
+  "description": "Acesso rápido aos seus atalhos favoritos — Legit Shop",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#0a0a0a",
+  "icons": []
+}

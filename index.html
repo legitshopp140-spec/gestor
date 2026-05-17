@@ -2,12 +2,29 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gestor de Atalhos — Legit Shop</title>
-  <meta name="theme-color" content="#0a0a0a" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Acesso rápido aos seus atalhos favoritos — Legit Shop" />
+  <meta name="keywords" content="atalhos, links, gestor, produtividade" />
+  <meta name="author" content="Legit Shop" />
+  
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#cc0000" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Atalhos" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  
+  <!-- Icons -->
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="manifest" href="manifest.json" />
+  
+  <!-- PWA Support -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="dns-prefetch" href="https://fonts.googleapis.com" />
+  
+  <title>Gestor de Atalhos — Legit Shop</title>
+  
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -31,6 +48,7 @@
       color: var(--white);
       font-family: var(--font);
       -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
     }
 
     /* ── LOCK ─────────────────────────────── */
@@ -256,9 +274,32 @@
     ::-webkit-scrollbar-track { background: var(--black); }
     ::-webkit-scrollbar-thumb { background: var(--border); }
     ::-webkit-scrollbar-thumb:hover { background: var(--red-dim); }
+
+    /* offline indicator */
+    .offline-banner {
+      display: none;
+      background: var(--red);
+      color: var(--white);
+      padding: 12px 24px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: .1em;
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 999;
+    }
+    .offline-banner.show { display: block; }
   </style>
 </head>
 <body>
+
+  <!-- OFFLINE INDICATOR -->
+  <div class="offline-banner" id="offlineBanner">
+    ⚠ MODO OFFLINE — Alguns recursos podem não estar disponíveis
+  </div>
 
   <!-- LOCK SCREEN -->
   <div id="lock">
@@ -352,6 +393,7 @@
   <script>
     const PASSWORD = 'legitshop1212';
     let deferredPrompt = null;
+    let swRegistration = null;
 
     // ── LOCK ──────────────────────────────────────────────
     if (sessionStorage.getItem('auth') === '1') unlock();
@@ -396,7 +438,7 @@
       document.getElementById('itemCount').textContent = counts[name] + ' ITENS';
     }
 
-    // ── PWA ───────────────────────────────────────────────
+    // ── PWA INSTALL ───────────────────────────────────────
     window.addEventListener('beforeinstallprompt', function(e) {
       e.preventDefault();
       deferredPrompt = e;
@@ -404,7 +446,9 @@
     });
 
     window.addEventListener('appinstalled', function() {
+      console.log('[PWA] App instalado com sucesso!');
       document.getElementById('installBtn').classList.remove('visible');
+      deferredPrompt = null;
     });
 
     function installApp() {
@@ -412,7 +456,10 @@
       deferredPrompt.prompt();
       deferredPrompt.userChoice.then(function(r) {
         if (r.outcome === 'accepted') {
+          console.log('[PWA] Instalação aceita pelo usuário');
           document.getElementById('installBtn').classList.remove('visible');
+        } else {
+          console.log('[PWA] Instalação recusada pelo usuário');
         }
         deferredPrompt = null;
       });
@@ -420,8 +467,60 @@
 
     // ── SERVICE WORKER ────────────────────────────────────
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js');
+      navigator.serviceWorker.register('sw.js').then(function(registration) {
+        swRegistration = registration;
+        console.log('[Service Worker] Registrado com sucesso:', registration);
+
+        // Verificar atualizações a cada 6 horas
+        setInterval(() => {
+          registration.update();
+        }, 6 * 60 * 60 * 1000);
+
+        // Notificar quando uma nova versão está disponível
+        registration.addEventListener('updatefound', () => {
+          const newWorker = registration.installing;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              console.log('[Service Worker] Nova versão disponível');
+              // Aqui você pode notificar o usuário sobre a atualização
+            }
+          });
+        });
+      }).catch(function(error) {
+        console.error('[Service Worker] Erro ao registrar:', error);
+      });
     }
+
+    // ── OFFLINE DETECTION ─────────────────────────────────
+    const offlineBanner = document.getElementById('offlineBanner');
+
+    window.addEventListener('online', () => {
+      console.log('[Network] Online');
+      offlineBanner.classList.remove('show');
+    });
+
+    window.addEventListener('offline', () => {
+      console.log('[Network] Offline');
+      offlineBanner.classList.add('show');
+    });
+
+    // Verificar estado inicial
+    if (!navigator.onLine) {
+      offlineBanner.classList.add('show');
+    }
+
+    // ── PAGE VISIBILITY ───────────────────────────────────
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        console.log('[App] Aplicação em background');
+      } else {
+        console.log('[App] Aplicação em foreground');
+        // Sincronizar dados quando o app voltar ao foreground
+        if (swRegistration && 'sync' in swRegistration) {
+          swRegistration.sync.register('sync-shortcuts');
+        }
+      }
+    });
   </script>
 </body>
 </html>
